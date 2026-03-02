@@ -1,0 +1,395 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+///start cvu
+/// ENUMS
+enum RoleType {
+  PLAYER
+  HEAD_COACH
+  SECOND_COACH
+  STAFF_COACH
+  MANAGER
+  DIRIGEANT
+}
+
+enum Position {
+  PG
+  SG
+  SF
+  PF
+  C
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+}
+
+/// PERSON
+model Person {
+  id               Int       @id @default(autoincrement())
+  firstname        String
+  lastname         String
+  dateOfBirth      DateTime
+  weight           Float?
+  height           Float?
+  position         Position?
+  birthArea        String?
+  avatarProfile    String?
+  contractEndDate  DateTime?
+
+  roles            PersonRole[]
+  bestPlayerStats  MatchBestPlayer[]
+
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+/// ROLE
+model Role {
+  id        Int       @id @default(autoincrement())
+  name      RoleType  @unique
+
+  persons   PersonRole[]
+}
+
+/// PERSON <-> ROLE (Many-to-Many)
+model PersonRole {
+  personId Int
+  roleId   Int
+
+  person   Person @relation(fields: [personId], references: [id])
+  role     Role   @relation(fields: [roleId], references: [id])
+
+  @@id([personId, roleId])
+}
+
+/// TEAM
+model Team {
+  id        Int     @id @default(autoincrement())
+  name      String
+  city      String?
+  logo      String?
+
+  homeMatches Match[] @relation("HomeTeam")
+  awayMatches Match[] @relation("AwayTeam")
+}
+
+/// MATCH
+model Match {
+  id          Int      @id @default(autoincrement())
+  date        DateTime
+  stadium     String
+
+  homeTeamId  Int
+  awayTeamId  Int
+
+  scoreHome   Int
+  scoreAway   Int
+
+  homeTeam    Team @relation("HomeTeam", fields: [homeTeamId], references: [id])
+  awayTeam    Team @relation("AwayTeam", fields: [awayTeamId], references: [id])
+
+  bestPlayers MatchBestPlayer[]
+  medias      Media[]
+}
+
+/// BEST PLAYER STATS
+model MatchBestPlayer {
+  id        Int    @id @default(autoincrement())
+  matchId   Int
+  personId Int
+
+  points    Int
+  assists   Int
+  rebounds  Int
+  blocks    Int
+
+  match     Match  @relation(fields: [matchId], references: [id])
+  person    Person @relation(fields: [personId], references: [id])
+
+  @@unique([matchId, personId])
+}
+
+/// MEDIA (Gallery)
+model Media {
+  id        Int       @id @default(autoincrement())
+  type      MediaType
+  url       String
+  thumbnail String?
+
+  matchId   Int?
+  match     Match? @relation(fields: [matchId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+///end cvu
+model Account {
+  id                Int     @id @default(autoincrement())
+  userId            Int
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Asset {
+  id           Int      @id @default(autoincrement())
+  courseId     Int
+  lecture_name String
+  asset_zip    String
+  created_at   DateTime @default(now())
+  updated_at   DateTime
+
+  @@index([courseId])
+}
+
+model Category {
+  id         Int      @id @default(autoincrement())
+  name       String
+  slug       String
+  created_at DateTime @default(now())
+  updated_at DateTime
+}
+
+model Coupon {
+  id                   Int       @id @default(autoincrement())
+  code                 String    @unique
+  discount             Float
+  exp_date             DateTime?
+  status               Boolean?
+  deleted_at           DateTime?
+  active_for_full_site Boolean   @default(false)
+  created_at           DateTime  @default(now())
+}
+
+model Course {
+  id                     Int                @id @default(autoincrement())
+  userId                 Int
+  catId                  Int
+  title                  String
+  slug                   String             @unique
+  overview               String             @db.Text
+  regular_price          Float?
+  before_price           Float?
+  is_free                Boolean            @default(false)
+  lessons                String
+  duration               String
+  image                  String
+  access_time            Course_access_time @default(Lifetime)
+  requirements           String             @db.Text
+  what_you_will_learn    String             @db.Text
+  who_is_this_course_for String             @db.Text
+  approved               Boolean            @default(false)
+  in_home_page           Boolean            @default(false)
+  is_class               Boolean            @default(false)
+  created_at             DateTime           @default(now())
+  updated_at             DateTime
+
+  @@index([userId, catId])
+}
+
+model Earning {
+  id         Int            @id @default(autoincrement())
+  cost       Float?
+  userId     Int
+  courseId   Int
+  status     Earning_status @default(Due)
+  created_at DateTime       @default(now())
+  updated_at DateTime
+
+  @@index([courseId, userId])
+}
+
+model Enrolment {
+  id             Int                      @id @default(autoincrement())
+  userId         Int
+  courseId       Int
+  order_number   String                   @unique
+  price          Int?
+  paymentId      String?
+  payment_status Enrolment_payment_status @default(PENDING)
+  status         Enrolment_status         @default(PENDING)
+  payment_via    String?
+  created_at     DateTime                 @default(now())
+
+  @@index([courseId, userId])
+}
+
+model Favourite {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  courseId   Int
+  created_at DateTime @default(now())
+
+  @@index([courseId, userId])
+}
+
+model Message {
+  id         Int      @id @default(autoincrement())
+  courseId   Int
+  senderId   Int
+  receiverId Int?
+  content    String
+  created_at DateTime @default(now())
+}
+
+model MessageFile {
+  id        Int      @id @default(autoincrement())
+  messageId Int
+  url       String
+  name      String?
+  createdAt DateTime @default(now())
+
+  @@index([messageId])
+}
+
+model Partner {
+  id         Int      @id @default(autoincrement())
+  name       String
+  image      String?
+  created_at DateTime @default(now())
+  updated_at DateTime
+}
+
+model Profile {
+  id          Int     @id @default(autoincrement())
+  userId      Int     @unique
+  designation String?
+  bio         String?
+  location    String?
+  phone       String?
+  website     String?
+  twitter     String?
+  facebook    String?
+  linkedin    String?
+  youtube     String?
+}
+
+model Progress {
+  id         Int      @id @default(autoincrement())
+  finished   Boolean  @default(true)
+  userId     Int
+  courseId   Int
+  videoId    Int?
+  created_at DateTime @default(now())
+  step       Int?
+  updated_at DateTime
+
+  @@unique([userId, courseId])
+  @@index([courseId, userId, videoId])
+}
+
+model Review {
+  id         Int      @id @default(autoincrement())
+  rating     Int
+  comment    String?  @db.Text
+  userId     Int
+  courseId   Int
+  created_at DateTime @default(now())
+  updated_at DateTime
+
+  @@index([userId, courseId])
+}
+
+model Subscription {
+  id         Int      @id @default(autoincrement())
+  email      String   @unique
+  is_active  Boolean  @default(true)
+  created_at DateTime @default(now())
+}
+
+model Testimonial {
+  id          Int      @id @default(autoincrement())
+  name        String
+  image       String?
+  designation String
+  description String   @db.Text
+  created_at  DateTime @default(now())
+  updated_at  DateTime
+}
+
+model User {
+  id                 Int          @id @default(autoincrement())
+  name               String
+  email              String       @unique
+  hashedPassword     String?
+  image              String?
+  role               User_role    @default(USER)
+  gender             User_gender?
+  is_instructor      Boolean      @default(false)
+  email_confirmed    Boolean      @default(false)
+  email_confirmed_at DateTime?
+  is_active          Boolean      @default(true)
+  created_at         DateTime     @default(now())
+  updated_at         DateTime
+}
+
+model Video {
+  id           Int      @id @default(autoincrement())
+  courseId     Int
+  group_name   String?
+  title        String
+  thumb_Image  String?
+  video_url    String
+  video_length String?
+  is_preview   Boolean  @default(false)
+  short_id     Int      @default(0)
+  created_at   DateTime @default(now())
+  updated_at   DateTime
+
+  @@index([courseId])
+}
+
+enum Earning_status {
+  Due
+  Paid
+  Cancelled
+}
+
+enum User_role {
+  USER
+  INSTRUCTOR
+  ADMIN
+}
+
+enum Enrolment_payment_status {
+  PENDING
+  PAID
+  CANCELLED
+  HOLD
+}
+
+enum User_gender {
+  Male
+  Female
+}
+
+enum Enrolment_status {
+  PENDING
+  PAID
+  CANCELLED
+  HOLD
+}
+
+enum Course_access_time {
+  Lifetime
+  Three_Months
+  Six_Months
+  One_Year
+}

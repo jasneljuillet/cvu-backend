@@ -1,0 +1,144 @@
+start the server [npm run dev]
+when opening the project [nvm use]
+
+
+
+Eksplikasyon w lan trè klè, e sa se yon bon ka réel (sports management).
+M ap fè sa tankou yon architect backend:
+1️⃣ Mwen ba w meilleur schéma relationnel
+2️⃣ Mwen eksplike poukisa
+3️⃣ Mwen ba w models Prisma pare pou itilize
+⚠️ San konfizyon, san pèdi fleksibilite pou lavni.
+
+🧠 FILOZOFI DESIGN (avan kòd)
+
+Gen 4 gwo blòk nan sistèm ou an :
+
+👤 Personnes (players, coach, manager, etc.)
+
+🏀 Compétition (équipe, match, championnat)
+
+⭐ Performance (best player + stats)
+
+🖼️ Médias (images / vidéos pour l’app)
+
+Nou pral:
+
+Evite doublon
+
+Pèmèt plizyè rôles par personne
+
+Fasil pou fè stats + affichage mobile
+
+🧱 1️⃣ PERSONNES & RÔLES
+🔹 Table Person
+
+Yon moun = yon moun, indépendamment de son rôle
+
+Champs principaux :
+
+firstname, lastname
+
+dateOfBirth (meilleur que age)
+
+weight, height
+
+position (basket: PG, SG, SF, PF, C)
+
+birthArea
+
+avatarProfile
+
+contractEndDate
+
+🔹 Table Role
+
+Roles possibles :
+
+PLAYER
+
+HEAD_COACH
+
+SECOND_COACH
+
+STAFF_COACH
+
+MANAGER
+
+DIRIGEANT
+
+🔹 Table pivot PersonRole
+
+👉 CLÉ DU SYSTÈME
+Elle permet :
+
+1 personne = plusieurs rôles
+
+1 rôle = plusieurs personnes
+
+Ex:
+👉 Jean = PLAYER + SECOND_COACH
+👉 Marc = MANAGER + HEAD_COACH
+
+🏀 2️⃣ ÉQUIPES, MATCHS & CHAMPIONNAT
+🔹 Table Team
+
+name
+
+logo
+
+city
+
+championship (CVU fait partie d’un championnat)
+
+🔹 Table Match
+
+Un match contient :
+
+date
+
+stadium
+
+homeTeam
+
+awayTeam
+
+scoreHome
+
+scoreAway
+
+👉 Supporte jusqu’à 8 équipes sans problème
+
+⭐ 3️⃣ BEST PLAYER & STATISTIQUES
+🔹 Table MatchBestPlayer
+
+1 match → 1 best player minimum
+
+Le best player DOIT être un PLAYER
+
+Stats :
+
+points
+
+assists
+
+rebounds
+
+blocks
+
+👉 Même si CVU perd → best player existe quand même
+
+🖼️ 4️⃣ GALERIE (Mobile App)
+🔹 Table Media
+
+type: IMAGE | VIDEO
+
+url
+
+thumbnail (pour vidéo)
+
+matchId (optionnel)
+
+createdAt
+
+👉 Affichage style Pinterest / Mosaic
